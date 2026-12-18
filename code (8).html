@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIT AOE Canteen — Smart Campus Dining & Queue Tracker</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            cream: {
+              50: '#FEFCF9',
+              100: '#F9F3EA',
+              200: '#F0E5D5',
+              300: '#E2D0B7',
+            },
+            espresso: {
+              950: '#120D0A',
+              900: '#1B1410',
+              850: '#241B16',
+              800: '#30241D',
+            },
+            terracotta: {
+              400: '#D9735A',
+              500: '#BD5338',
+              600: '#9E3F27',
+            },
+            sage: {
+              400: '#789984',
+              500: '#557561',
+              600: '#3F5A49',
+            },
+            brass: {
+              300: '#E8C684',
+              400: '#D4A654',
+              500: '#B88635',
+            }
+          },
+          animation: {
+            'spring-in': 'springIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1)',
+            'pill-drop': 'pillDrop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)',
+            'guide-float': 'guideFloat 3.4s ease-in-out infinite',
+            'guide-wave': 'guideWave 2.2s ease-in-out infinite',
+            'guide-blink': 'guideBlink 4.5s infinite',
+            'steam': 'steamRise 2.8s ease-out infinite',
+          },
+          keyframes: {
+            springIn: {
+              '0%': { transform: 'scale(0.93) translateY(14px)', opacity: '0' },
+              '100%': { transform: 'scale(1) translateY(0)', opacity: '1' },
+            },
+            pillDrop: {
+              '0%': { transform: 'translate(-50%, -24px) scale(0.94)', opacity: '0' },
+              '100%': { transform: 'translate(-50%, 0) scale(1)', opacity: '1' },
+            },
+            guideFloat: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-4px)' },
+            },
+            guideWave: {
+              '0%, 100%': { transform: 'rotate(0deg)' },
+              '25%': { transform: 'rotate(-10deg)' },
+              '55%': { transform: 'rotate(8deg)' },
+            },
+            guideBlink: {
+              '0%, 94%, 100%': { transform: 'scaleY(1)' },
+              '96%': { transform: 'scaleY(0.1)' },
+            },
+            steamRise: {
+              '0%': { transform: 'translateY(0) scale(0.9)', opacity: '0' },
+              '40%': { opacity: '0.65' },
+              '100%': { transform: 'translateY(-14px) scale(1.15)', opacity: '0' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Playfair Display + Plus Jakarta Sans + JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(184, 134, 53, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(189, 83, 56, 0.65); }
+
+    /* Warm Linen & Sunlit Architectural Backdrop */
+    .canteen-backdrop {
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(184, 134, 53, 0.09), transparent 42%),
+        radial-gradient(circle at 88% 8%, rgba(85, 117, 97, 0.09), transparent 38%),
+        radial-gradient(rgba(184, 134, 53, 0.06) 1px, transparent 0);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+    }
+
+    /* High-Contrast, Bold Editorial Title Gradient for MIT AOE Canteen */
+    .title-image-fill {
+      background-image: linear-gradient(110deg, #8B1E16 0%, #B45309 48%, #1E4D2B 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 1px 1px rgba(27, 20, 16, 0.14));
+    }
+    .dark .title-image-fill {
+      background-image: linear-gradient(110deg, #FDE68A 0%, #FB923C 50%, #FDBA74 100%);
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Elegant Double-Hairline Brass Card Accent */
+    .elegant-card {
+      box-shadow: 0 10px 30px -12px rgba(27, 20, 16, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.6);
+    }
+    .dark .elegant-card {
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(232, 198, 132, 0.07);
+    }
+
+    /* Custom Brass & Terracotta Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(184, 134, 53, 0.25);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      background: #BD5338;
+      border: 2px solid #FEFCF9;
+      margin-top: -5.5px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(189, 83, 56, 0.35);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+
+    /* Canteen Receipt Ticket Perforation */
+    .ticket-divider {
+      position: relative;
+      border-top: 1.5px dashed rgba(184, 134, 53, 0.45);
+    }
+    .ticket-divider::before,
+    .ticket-divider::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      top: -9px;
+    }
+    .dark .ticket-divider::before { background: #120D0A; left: -29px; }
+    .dark .ticket-divider::after { background: #120D0A; right: -29px; }
+    html:not(.dark) .ticket-divider::before { background: #E2D0B7; left: -29px; }
+    html:not(.dark) .ticket-divider::after { background: #E2D0B7; right: -29px; }
+
+    /* Highlight Ring for Active Guided Demo Target */
+    .demo-spotlight {
+      position: relative;
+      z-index: 35;
+      box-shadow: 0 0 0 3px #B88635, 0 20px 45px -10px rgba(189, 83, 56, 0.38) !important;
+      transform: translateY(-3px) scale(1.012);
+      transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+</head>
+
+<body class="canteen-backdrop bg-cream-100 text-espresso-900 dark:bg-espresso-950 dark:text-cream-100 min-h-screen flex flex-col transition-colors duration-300 selection:bg-terracotta-500 selection:text-white pb-20 lg:pb-0">
+
+  <!-- TOP FLOATING PILL NOTIFICATION WITH UNDO -->
+  <div id="pill-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="animate-pill-drop flex items-center gap-3 px-4 py-2.5 rounded-full bg-espresso-900/95 dark:bg-cream-100/95 backdrop-blur-md text-cream-50 dark:text-espresso-950 shadow-2xl border border-brass-500/50 text-xs sm:text-sm font-semibold">
+      <span class="w-2 h-2 rounded-full bg-brass-400 animate-ping"></span>
+      <span id="pill-text">Item updated</span>
+      <button id="pill-undo-btn" onclick="triggerUndo()" class="hidden px-2.5 py-0.5 rounded-full bg-terracotta-500 text-white font-bold text-xs hover:bg-terracotta-400 active:scale-95 transition">
+        Undo
+      </button>
+    </div>
+  </div>
+
+  <!-- GRAND ARCHITECTURAL HEADER FOR MIT AOE CANTEEN -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-cream-50/95 dark:bg-espresso-950/95 border-b border-cream-300 dark:border-espresso-800 shadow-sm">
+    <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+      
+      <!-- Brand Identity with Framed Food Crest & High-Contrast Large Title -->
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-brass-500/80 shadow-md shrink-0 group">
+          <img src="https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=400&q=80" alt="MIT AOE Canteen" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+          <div class="absolute inset-0 bg-gradient-to-t from-espresso-950/85 via-espresso-950/20 to-transparent flex items-end justify-center pb-1">
+            <span class="text-[9px] font-mono font-extrabold tracking-widest text-brass-300">MIT AOE</span>
+          </div>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-serif font-extrabold text-2xl sm:text-3xl tracking-tight truncate leading-tight">
+              <span class="title-image-fill">MIT AOE Canteen</span>
+            </h1>
+            <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-sage-500/15 text-sage-600 dark:text-sage-400 border border-sage-500/30 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-sage-500 animate-pulse"></span>
+              WAIT: ~<span id="nav-wait-time">8</span>m
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs tracking-wide text-espresso-800/70 dark:text-cream-300/70 truncate">
+            Alandi Campus Central Canteen • Smart Queue & Table Split
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <span class="md:hidden inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono font-bold bg-sage-500/15 text-sage-600 dark:text-sage-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-sage-500 animate-pulse"></span>
+          <span id="mobile-wait-time">8</span>m
+        </span>
+
+        <!-- Interactive Step-by-Step Guide Tour Button -->
+        <button id="demo-trigger-btn" onclick="startGuidedCanteenTour()" 
+          class="px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-terracotta-500 to-terracotta-600 hover:from-terracotta-600 hover:to-terracotta-600 text-cream-50 font-bold text-xs sm:text-sm shadow-md shadow-terracotta-500/20 border border-brass-300/30 hover:scale-[1.02] active:scale-95 transition flex items-center gap-1.5">
+          <i data-lucide="play-circle" class="w-4 h-4"></i>
+          <span>Live Demo</span>
+        </button>
+
+        <!-- Guide Highlight -->
+        <button onclick="toggleTutorial()" 
+          class="px-3 py-2 rounded-xl border border-cream-300 dark:border-espresso-800 bg-cream-50 dark:bg-espresso-900 hover:border-brass-500 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 active:scale-95">
+          <i data-lucide="book-open" class="w-4 h-4 text-brass-500"></i>
+          <span class="hidden sm:inline">Guide</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" aria-label="Toggle Theme" title="Switch Morning Cream / Espresso Night"
+          class="p-2 rounded-xl border border-cream-300 dark:border-espresso-800 bg-cream-50 dark:bg-espresso-900 hover:border-brass-500 transition active:scale-95">
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4 text-brass-500"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- INTERACTIVE STUDENT CANTEEN GUIDE COMPANION (Manual "Next Step" Control) -->
+  <div id="guide-dock" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-50 hidden max-w-md w-full animate-spring-in">
+    <div class="rounded-3xl bg-cream-50/95 dark:bg-espresso-900/95 backdrop-blur-xl border-2 border-brass-500/80 shadow-2xl p-4 sm:p-5 flex items-end gap-4">
+      
+      <!-- Animated Custom SVG Canteen Host Boy -->
+      <div class="w-24 h-28 shrink-0 relative flex items-end justify-center select-none animate-guide-float">
+        <svg viewBox="0 0 120 140" class="w-full h-full overflow-visible">
+          <circle cx="60" cy="76" r="46" fill="#B88635" fill-opacity="0.14" />
+          
+          <!-- Hot Chai / Coffee Cup & Rising Steam -->
+          <g transform="translate(8, 78)">
+            <path d="M10 8 Q8 2 11 -3" stroke="#BD5338" stroke-width="2" fill="none" stroke-linecap="round" class="animate-steam" />
+            <path d="M17 6 Q19 0 16 -5" stroke="#B88635" stroke-width="2" fill="none" stroke-linecap="round" class="animate-steam" style="animation-delay: 0.9s;" />
+            <rect x="4" y="10" width="20" height="18" rx="4" fill="#FEFCF9" stroke="#30241D" stroke-width="2"/>
+            <path d="M24 14 H28 A3 3 0 0 1 28 22 H24" fill="none" stroke="#30241D" stroke-width="2"/>
+            <rect x="7" y="15" width="14" height="5" rx="1" fill="#BD5338"/>
+          </g>
+
+          <!-- Waving Right Arm -->
+          <g style="transform-origin: 90px 92px;" class="animate-guide-wave">
+            <path d="M88 92 Q106 80 108 62" stroke="#30241D" stroke-width="11" stroke-linecap="round" fill="none"/>
+            <path d="M88 92 Q106 80 108 62" stroke="#FEFCF9" stroke-width="7" stroke-linecap="round" fill="none"/>
+            <circle cx="108" cy="59" r="6" fill="#F2C6A0" stroke="#30241D" stroke-width="1.8"/>
+          </g>
+
+          <!-- Canteen Apron & Crisp Shirt -->
+          <path d="M32 132 C32 102, 88 102, 88 132 Z" fill="#FEFCF9" stroke="#30241D" stroke-width="2.2"/>
+          <path d="M37 116 H83 M35 123 H85" stroke="#557561" stroke-width="2.5"/>
+          <path d="M42 105 H78 L82 132 H38 Z" fill="#BD5338" stroke="#30241D" stroke-width="2"/>
+          <path d="M47 105 V95 M73 105 V95" stroke="#9E3F27" stroke-width="3"/>
+
+          <!-- Neck & Head -->
+          <rect x="53" y="84" width="14" height="14" rx="5" fill="#F2C6A0" stroke="#30241D" stroke-width="2"/>
+          <ellipse cx="60" cy="62" rx="24" ry="26" fill="#F2C6A0" stroke="#30241D" stroke-width="2.2"/>
+
+          <!-- Rosy Cheeks -->
+          <ellipse cx="45" cy="68" rx="4.5" ry="2.5" fill="#D9735A" fill-opacity="0.55"/>
+          <ellipse cx="75" cy="68" rx="4.5" ry="2.5" fill="#D9735A" fill-opacity="0.55"/>
+
+          <!-- Blinking Friendly Eyes -->
+          <g style="transform-origin: 60px 60px;" class="animate-guide-blink">
+            <circle cx="50" cy="60" r="3.2" fill="#1B1410"/>
+            <circle cx="51" cy="59" r="1" fill="#FFFFFF"/>
+            <circle cx="70" cy="60" r="3.2" fill="#1B1410"/>
+            <circle cx="71" cy="59" r="1" fill="#FFFFFF"/>
+          </g>
+
+          <!-- Eyebrows & Warm Smile -->
+          <path d="M45 53 Q50 50 55 53" stroke="#30241D" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M65 53 Q70 50 75 53" stroke="#30241D" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M53 72 Q60 79 67 72" stroke="#30241D" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+
+          <!-- Hair & Canteen Cap -->
+          <path d="M36 56 C34 38, 86 38, 84 56 C80 46, 40 46, 36 56 Z" fill="#241B16"/>
+          <path d="M33 44 C35 26, 84 22, 91 39 C88 45, 36 47, 33 44 Z" fill="#557561" stroke="#30241D" stroke-width="2"/>
+          <circle cx="63" cy="26" r="3" fill="#30241D"/>
+        </svg>
+      </div>
+
+      <!-- Speech Bubble & Manual Controls -->
+      <div class="flex-1 min-w-0 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-brass-500/15 text-terracotta-600 dark:text-brass-300 border border-brass-500/30">
+            <span>Aarav • Canteen Host</span>
+            <span>•</span>
+            <span id="demo-step-counter">1 / 5</span>
+          </span>
+          <button onclick="endGuidedCanteenTour()" class="text-xs text-espresso-800/50 dark:text-cream-300/50 hover:text-terracotta-500 font-semibold">
+            Close ✕
+          </button>
+        </div>
+
+        <h4 id="demo-step-title" class="font-serif font-bold text-base leading-snug">
+          Welcome to MIT AOE Canteen!
+        </h4>
+
+        <p id="demo-step-speech" class="text-xs sm:text-[13px] text-espresso-800/85 dark:text-cream-200/85 leading-relaxed min-h-[42px]">
+          Click "Next Step" whenever you're ready, and I will walk you through Dine-In tables, Takeaway, and group bill splitting.
+        </p>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="demo-prev-btn" onclick="prevDemoStep()" class="px-3 py-1.5 rounded-xl border border-cream-300 dark:border-espresso-800 text-xs font-semibold hover:border-brass-500 disabled:opacity-35 transition">
+            ← Back
+          </button>
+
+          <button id="demo-next-btn" onclick="nextDemoStep()" class="px-4 py-2 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-cream-50 font-bold text-xs shadow-md transition active:scale-95 flex items-center gap-1.5">
+            <span id="demo-next-label">Next Step →</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN FULL-BLEED BENTO WORKSPACE -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5">
+
+    <!-- ELEGANT CAMPUS CANTEEN HERO BANNER WITH DINE-IN / TAKEAWAY SWITCH -->
+    <section class="elegant-card relative rounded-3xl overflow-hidden border border-brass-500/35 bg-espresso-900 text-cream-50">
+      <img src="https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1400&q=80" alt="MIT AOE Canteen Dining" class="absolute inset-0 w-full h-full object-cover opacity-35" />
+      <div class="absolute inset-0 bg-gradient-to-r from-espresso-950/95 via-espresso-950/80 to-espresso-900/60"></div>
+
+      <div class="relative z-10 p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div class="space-y-2 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brass-500/20 border border-brass-400/40 text-brass-300 text-[11px] font-mono font-bold uppercase tracking-wider">
+            <i data-lucide="award" class="w-3.5 h-3.5"></i>
+            MIT Academy of Engineering • Central Canteen
+          </div>
+          <h2 class="font-serif font-extrabold text-2xl sm:text-3xl tracking-tight text-cream-50">
+            Fresh Campus Meals, <span class="italic text-brass-300">Zero Queue Waiting.</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-cream-200/80 leading-relaxed">
+            Reserve an empty circular canteen table for <strong>Dine-In</strong> or grab a quick parcel with <strong>Takeaway</strong>—tag friends and split bills in one tap.
+          </p>
+        </div>
+
+        <!-- PROMINENT DINE-IN VS. TAKEAWAY MODE SELECTOR -->
+        <div id="tour-dining-mode" class="p-2 rounded-2xl bg-espresso-950/85 backdrop-blur-md border border-brass-500/40 flex items-center gap-2 shrink-0 self-start lg:self-center">
+          <button id="mode-dinein-btn" onclick="setOrderMode('dine-in')"
+            class="px-4 py-2.5 rounded-xl bg-terracotta-500 text-cream-50 font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2">
+            <i data-lucide="utensils" class="w-4 h-4"></i>
+            <div class="text-left">
+              <div class="leading-none">Dine-In</div>
+              <div class="text-[10px] opacity-80 font-mono mt-0.5">Reserve Table</div>
+            </div>
+          </button>
+
+          <button id="mode-takeaway-btn" onclick="setOrderMode('takeaway')"
+            class="px-4 py-2.5 rounded-xl text-cream-200/80 hover:text-cream-50 font-bold text-xs sm:text-sm transition flex items-center gap-2">
+            <i data-lucide="package-check" class="w-4 h-4"></i>
+            <div class="text-left">
+              <div class="leading-none">Takeaway</div>
+              <div class="text-[10px] opacity-75 font-mono mt-0.5">Express Parcel</div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOP BENTO ROW: LIVE CANTEEN CROWD METER + 3-STEP TUTORIAL -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      
+      <!-- Animated Live Canteen Crowd Meter (7 Cols) -->
+      <div id="tour-crowd-card" class="elegant-card lg:col-span-7 p-4 sm:p-5 rounded-2xl bg-cream-50/95 dark:bg-espresso-900/95 backdrop-blur-md border border-cream-300 dark:border-espresso-800 flex flex-col justify-between gap-4 transition-all duration-300">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="relative flex h-3 w-3">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-terracotta-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-terracotta-500"></span>
+            </span>
+            <h2 class="font-serif font-bold text-base sm:text-lg">Live Canteen Crowd & Table Status</h2>
+            <span id="crowd-label" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brass-500/15 text-terracotta-600 dark:text-brass-300 border border-brass-500/30">
+              Moderate Rush
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3 font-mono text-xs">
+            <span class="text-espresso-800/70 dark:text-cream-300/70">Empty Tables: <strong id="empty-tables-stat" class="text-sage-600 dark:text-sage-400">4 / 6</strong></span>
+            <span class="text-espresso-800/70 dark:text-cream-300/70">Active Orders: <strong id="crowd-orders" class="text-terracotta-500">12</strong></span>
+          </div>
+        </div>
+
+        <!-- Animated Progress Meter -->
+        <div class="space-y-2">
+          <div class="h-3.5 w-full rounded-full bg-cream-200 dark:bg-espresso-800 overflow-hidden p-0.5 border border-cream-300/90 dark:border-espresso-800">
+            <div id="crowd-bar" class="h-full rounded-full bg-gradient-to-r from-sage-500 via-brass-500 to-terracotta-500 transition-all duration-700 ease-out relative" style="width: 48%;">
+              <div class="absolute inset-0 bg-white/25 animate-pulse rounded-full"></div>
+            </div>
+          </div>
+          <div class="flex justify-between text-[11px] font-mono text-espresso-800/55 dark:text-cream-300/55">
+            <span>0% Quiet Lecture Hour</span>
+            <span>50% Recess Rush</span>
+            <span>100% Packed</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Visual Tutorial Card (5 Cols) -->
+      <div id="tutorial-card" class="elegant-card lg:col-span-5 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-brass-500/10 via-cream-50 to-cream-50 dark:from-brass-500/12 dark:via-espresso-900 dark:to-espresso-900 border border-brass-500/35 flex flex-col justify-between gap-3 transition-all duration-300">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-brass-500 flex items-center gap-1.5">
+            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+            MIT AOE Canteen Guide
+          </span>
+          <span class="text-[11px] font-mono text-espresso-800/60 dark:text-cream-300/60">25 Dishes • 6 Tables</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div class="p-2.5 rounded-xl bg-cream-100/90 dark:bg-espresso-850 border border-cream-300/80 dark:border-espresso-800">
+            <div class="font-bold text-terracotta-500 font-mono mb-0.5">01. MODE</div>
+            <p class="text-[11px] text-espresso-800/80 dark:text-cream-200/80 leading-snug">Choose Dine-In table or Takeaway.</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-cream-100/90 dark:bg-espresso-850 border border-cream-300/80 dark:border-espresso-800">
+            <div class="font-bold text-terracotta-500 font-mono mb-0.5">02. SPLIT</div>
+            <p class="text-[11px] text-espresso-800/80 dark:text-cream-200/80 leading-snug">Tag friends & auto-split the bill.</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-cream-100/90 dark:bg-espresso-850 border border-cream-300/80 dark:border-espresso-800">
+            <div class="font-bold text-terracotta-500 font-mono mb-0.5">03. TOKEN</div>
+            <p class="text-[11px] text-espresso-800/80 dark:text-cream-200/80 leading-snug">Track live timer or cancel anytime.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CIRCULAR 6-TABLE CANTEEN FLOORPLAN (SHOWN IN DINE-IN MODE • 3 COUPLE + 3 FAMILY) -->
+    <section id="tour-tables-section" class="elegant-card p-4 sm:p-5 rounded-2xl bg-cream-50/95 dark:bg-espresso-900/95 backdrop-blur-md border border-cream-300 dark:border-espresso-800 space-y-4 transition-all duration-300">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cream-200 dark:border-espresso-800 pb-3">
+        <div>
+          <h2 class="font-serif font-bold text-base sm:text-lg flex items-center gap-2">
+            <i data-lucide="armchair" class="w-4 h-4 text-brass-500"></i>
+            MIT AOE Canteen Circular Tables (Dine-In Seating)
+          </h2>
+          <p class="text-xs text-espresso-800/65 dark:text-cream-300/65">Tap any <strong class="text-sage-600 dark:text-sage-400">Empty</strong> circular table to reserve it for your Dine-In order</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-sage-500"></span> Empty (Available)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-terracotta-500"></span> Occupied
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-brass-500 ring-2 ring-brass-400/40"></span> Reserved by You
+          </span>
+        </div>
+      </div>
+
+      <!-- Two Zones: Couple Tables (3) & Family Tables (3) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        
+        <!-- Zone A: 3 Couple Tables (2 Seaters) -->
+        <div class="p-3.5 rounded-2xl bg-cream-100/80 dark:bg-espresso-850/80 border border-cream-300/80 dark:border-espresso-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-terracotta-600 dark:text-brass-300">
+              Couple Nook • 2 Seaters (3 Tables)
+            </span>
+            <span id="couple-empty-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-sage-500/15 text-sage-600 dark:text-sage-400">
+              2 Empty
+            </span>
+          </div>
+          <div id="couple-tables-grid" class="grid grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Zone B: 3 Family Tables (4 Seaters) -->
+        <div class="p-3.5 rounded-2xl bg-cream-100/80 dark:bg-espresso-850/80 border border-cream-300/80 dark:border-espresso-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-terracotta-600 dark:text-brass-300">
+              Family / Group Wing • 4 Seaters (3 Tables)
+            </span>
+            <span id="family-empty-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-sage-500/15 text-sage-600 dark:text-sage-400">
+              2 Empty
+            </span>
+          </div>
+          <div id="family-tables-grid" class="grid grid-cols-3 gap-3"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAKEAWAY EXPRESS BANNER (SHOWN WHEN TAKEAWAY MODE IS SELECTED) -->
+    <section id="takeaway-info-banner" class="hidden elegant-card p-4 rounded-2xl bg-sage-500/10 border border-sage-500/35 flex flex-wrap items-center justify-between gap-3 animate-spring-in">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sage-500 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="package-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-serif font-bold text-base text-espresso-950 dark:text-cream-50">Express Takeaway Parcel Selected</h3>
+          <p class="text-xs text-espresso-800/75 dark:text-cream-300/75">Packed in eco-friendly takeaway boxes for direct pickup at MIT AOE Counter #1 (No table reservation needed).</p>
+        </div>
+      </div>
+      <button onclick="setOrderMode('dine-in')" class="px-3 py-1.5 rounded-xl bg-cream-50 dark:bg-espresso-900 border border-cream-300 dark:border-espresso-800 text-xs font-bold hover:border-brass-500 transition">
+        Switch to Dine-In
+      </button>
+    </section>
+
+    <!-- ACTIVE LIVE ORDER TOKEN TRACKER BANNER + CANCEL / DELETE ORDER BUTTON -->
+    <section id="active-token-section" class="hidden animate-spring-in">
+      <div class="relative rounded-2xl bg-cream-50/95 dark:bg-espresso-900/95 backdrop-blur-md border-2 border-brass-500/70 shadow-xl overflow-hidden">
+        <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          
+          <!-- Token ID, Mode, Table & Status -->
+          <div class="lg:col-span-4 flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-terracotta-500 to-terracotta-600 text-cream-50 flex flex-col items-center justify-center shrink-0 shadow-md border border-brass-300/40">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider opacity-85">TOKEN</span>
+              <span id="ticket-token-id" class="font-mono font-extrabold text-lg leading-none mt-0.5">#MIT42</span>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="ticket-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-terracotta-500/15 text-terracotta-600 dark:text-terracotta-400">
+                  Preparing in Kitchen
+                </span>
+                <span id="ticket-table-pill" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-brass-500/15 text-brass-500 border border-brass-500/30">
+                  Dine-In • T1
+                </span>
+              </div>
+              <p class="text-xs text-espresso-800/70 dark:text-cream-300/70 mt-1.5 font-mono">
+                Ready in: <strong id="ticket-countdown" class="text-espresso-950 dark:text-cream-50 text-sm">04:30</strong>
+              </p>
+            </div>
+          </div>
+
+          <!-- 3-Stage Stepper Bar -->
+          <div class="lg:col-span-4">
+            <div class="flex items-center justify-between text-[11px] font-semibold mb-1.5">
+              <span id="step-1-label" class="text-terracotta-500">1. Preparing</span>
+              <span id="step-2-label" class="text-espresso-800/45 dark:text-cream-300/45">2. Ready</span>
+              <span id="step-3-label" class="text-espresso-800/45 dark:text-cream-300/45">3. Picked Up</span>
+            </div>
+            <div class="h-2.5 w-full rounded-full bg-cream-200 dark:bg-espresso-800 overflow-hidden">
+              <div id="ticket-progress-bar" class="h-full bg-gradient-to-r from-terracotta-500 to-sage-500 rounded-full transition-all duration-500" style="width: 35%;"></div>
+            </div>
+          </div>
+
+          <!-- Ticket Actions: Copy Split, Picked Up, and CANCEL / DELETE ORDER -->
+          <div class="lg:col-span-4 flex flex-wrap sm:flex-nowrap items-center justify-end gap-2">
+            <button onclick="copyWhatsAppBill()" class="px-3 py-2 rounded-xl bg-sage-500 hover:bg-sage-600 text-white font-semibold text-xs transition active:scale-95 flex items-center justify-center gap-1.5 shadow-sm">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+              <span>Copy Split</span>
+            </button>
+            <button onclick="markOrderPickedUp()" class="px-3 py-2 rounded-xl border border-cream-300 dark:border-espresso-800 hover:border-sage-500 font-semibold text-xs transition active:scale-95">
+              Picked Up ✓
+            </button>
+            <button onclick="cancelActiveOrder()" title="Cancel & Delete Order"
+              class="px-3 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-500/30 font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Cancel Order</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN CONTENT GRID: PHOTO MENU (LEFT 8 COLS) + STICKY GROUP TRAY (RIGHT 4 COLS) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN: FILTERS + 25 VERIFIED REAL PHOTO MENU CARDS -->
+      <div class="lg:col-span-8 space-y-4">
+
+        <!-- Filter & Search Control Bar -->
+        <div id="tour-filter-bar" class="elegant-card p-4 rounded-2xl bg-cream-50/95 dark:bg-espresso-900/95 backdrop-blur-md border border-cream-300 dark:border-espresso-800 space-y-3.5 transition-all duration-300">
+          
+          <!-- Row 1: Search Input + Category Pills with Counts -->
+          <div class="flex flex-col sm:flex-row gap-3 justify-between">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-espresso-800/45 dark:text-cream-300/45 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="search-input" type="text" oninput="renderMenu()" placeholder="Search 25 canteen items: Biryani, Dosa, Vada Pav, Cold Coffee..."
+                class="w-full pl-10 pr-4 py-2 rounded-xl bg-cream-100 dark:bg-espresso-850 border border-cream-300 dark:border-espresso-800 text-sm focus:outline-none focus:border-brass-500 transition" />
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div id="category-pills" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+              <button onclick="setCategory('All')" data-cat="All" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-terracotta-500 text-cream-50 transition shrink-0">All (25)</button>
+              <button onclick="setCategory('Meals')" data-cat="Meals" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-200/70 dark:bg-espresso-850 text-espresso-800 dark:text-cream-200 transition shrink-0">Meals (10)</button>
+              <button onclick="setCategory('Snacks')" data-cat="Snacks" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-200/70 dark:bg-espresso-850 text-espresso-800 dark:text-cream-200 transition shrink-0">Snacks (10)</button>
+              <button onclick="setCategory('Drinks')" data-cat="Drinks" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-200/70 dark:bg-espresso-850 text-espresso-800 dark:text-cream-200 transition shrink-0">Drinks (5)</button>
+              <button onclick="setCategory('Favorites')" data-cat="Favorites" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-200/70 dark:bg-espresso-850 text-espresso-800 dark:text-cream-200 transition shrink-0">♥ Saved</button>
+            </div>
+          </div>
+
+          <!-- Row 2: Max Price Slider + Under 10 Mins Prep Toggle -->
+          <div class="pt-2.5 border-t border-cream-200 dark:border-espresso-800 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+              <span class="text-xs font-semibold text-espresso-800/70 dark:text-cream-300/70 whitespace-nowrap">
+                Max Price: <strong id="price-slider-val" class="font-mono text-terracotta-500">₹150</strong>
+              </span>
+              <input id="price-slider" type="range" min="20" max="150" step="10" value="150" oninput="updatePriceFilter(this.value)" class="w-full max-w-[180px]" />
+            </div>
+
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="fast-prep-toggle" type="checkbox" onchange="renderMenu()" class="sr-only peer" />
+              <div class="w-9 h-5 bg-cream-300 dark:bg-espresso-800 peer-checked:bg-terracotta-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+              <span class="text-xs font-semibold text-espresso-800 dark:text-cream-200 flex items-center gap-1">
+                <i data-lucide="zap" class="w-3.5 h-3.5 text-brass-500"></i>
+                Under 10m Prep
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Photo Menu Cards Grid -->
+        <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+        <!-- Past Orders Quick Reorder Strip -->
+        <div id="past-orders-box" class="elegant-card hidden p-4 rounded-2xl bg-cream-50/95 dark:bg-espresso-900/95 backdrop-blur-md border border-cream-300 dark:border-espresso-800">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-espresso-800/65 dark:text-cream-300/65 flex items-center gap-1.5">
+              <i data-lucide="history" class="w-3.5 h-3.5 text-brass-500"></i>
+              1-Click Reorder Past Tokens
+            </h3>
+          </div>
+          <div id="past-orders-list" class="flex gap-2.5 overflow-x-auto pb-1"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: STICKY GROUP TRAY + SPLIT-BILL CALCULATOR -->
+      <div id="tray-sidebar" class="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
+        <div id="tour-tray-card" class="elegant-card p-4 sm:p-5 rounded-2xl bg-cream-50/95 dark:bg-espresso-900/95 backdrop-blur-md border border-cream-300 dark:border-espresso-800 space-y-4 transition-all duration-300">
+          
+          <!-- Cart Header + Order Mode / Table Badge -->
+          <div class="flex items-center justify-between border-b border-cream-200 dark:border-espresso-800 pb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="shopping-bag" class="w-4 h-4 text-brass-500"></i>
+              <h2 class="font-serif font-bold text-lg">Canteen Tray</h2>
+              <span id="cart-count-badge" class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-terracotta-500/15 text-terracotta-600 dark:text-terracotta-400">0</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span id="selected-table-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-brass-500/15 text-brass-500 border border-brass-500/30">
+                Dine-In • T1
+              </span>
+              <button onclick="clearCartWithUndo()" class="text-xs font-semibold text-espresso-800/55 dark:text-cream-300/55 hover:text-terracotta-500 transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact Dine-In / Takeaway Toggle Inside Tray -->
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-cream-100 dark:bg-espresso-850 border border-cream-300/80 dark:border-espresso-800 text-xs font-bold">
+            <button id="tray-dinein-btn" onclick="setOrderMode('dine-in')" class="py-1.5 rounded-lg bg-terracotta-500 text-cream-50 shadow-sm transition flex items-center justify-center gap-1.5">
+              <i data-lucide="utensils" class="w-3.5 h-3.5"></i> Dine-In
+            </button>
+            <button id="tray-takeaway-btn" onclick="setOrderMode('takeaway')" class="py-1.5 rounded-lg text-espresso-800/70 dark:text-cream-300/70 transition flex items-center justify-center gap-1.5">
+              <i data-lucide="package-check" class="w-3.5 h-3.5"></i> Takeaway
+            </button>
+          </div>
+
+          <!-- Group Order Tag Selector WITH FRIEND REMOVAL ("×") BUTTON -->
+          <div id="tour-friends-box" class="p-3 rounded-xl bg-cream-100 dark:bg-espresso-850 border border-cream-300/80 dark:border-espresso-800 space-y-2 transition-all duration-300">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-espresso-800/65 dark:text-cream-300/65">Tagging Dishes For:</span>
+              <button onclick="promptAddFriend()" class="text-[11px] font-bold text-terracotta-600 dark:text-terracotta-400 hover:underline flex items-center gap-0.5">
+                + Friend
+              </button>
+            </div>
+            <div id="friends-selector" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Cart Items List -->
+          <div id="cart-items-container" class="space-y-2.5 max-h-[240px] overflow-y-auto pr-1"></div>
+
+          <!-- Smart Split-Bill Calculator -->
+          <div id="split-bill-box" class="hidden p-3 rounded-xl bg-sage-500/10 border border-sage-500/30 space-y-2.5 transition-all duration-300">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-espresso-900 dark:text-cream-100 flex items-center gap-1.5">
+                <i data-lucide="users" class="w-3.5 h-3.5 text-sage-500"></i>
+                Smart Split-Bill
+              </span>
+              <div class="flex rounded-lg bg-cream-50 dark:bg-espresso-900 p-0.5 border border-cream-300 dark:border-espresso-800 text-[11px] font-semibold">
+                <button id="split-by-item-btn" onclick="setSplitMode('tagged')" class="px-2 py-0.5 rounded-md bg-sage-500 text-white font-bold transition">By Dish</button>
+                <button id="split-equal-btn" onclick="setSplitMode('equal')" class="px-2 py-0.5 rounded-md text-espresso-800/65 dark:text-cream-300/65 transition">Equal</button>
+              </div>
+            </div>
+
+            <div id="split-breakdown" class="space-y-1 text-xs font-mono"></div>
+          </div>
+
+          <!-- Totals & Place Order CTA -->
+          <div class="pt-3 border-t border-cream-200 dark:border-espresso-800 space-y-3">
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between text-espresso-800/70 dark:text-cream-300/70">
+                <span>Dish Subtotal</span>
+                <span id="subtotal-val" class="font-mono">₹0</span>
+              </div>
+              <div class="flex justify-between text-espresso-800/70 dark:text-cream-300/70">
+                <span id="fee-label">Dine-In Service Fee</span>
+                <span id="fee-val" class="font-mono">₹0</span>
+              </div>
+              <div class="flex justify-between text-base font-extrabold pt-1">
+                <span>Total Payable</span>
+                <span id="total-val" class="font-mono text-terracotta-500">₹0</span>
+              </div>
+            </div>
+
+            <button id="checkout-btn" onclick="placeOrder()" disabled
+              class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-terracotta-500 to-terracotta-600 hover:from-terracotta-600 hover:to-terracotta-600 disabled:opacity-40 disabled:cursor-not-allowed text-cream-50 font-extrabold text-sm shadow-lg shadow-terracotta-500/25 border border-brass-300/30 transition active:scale-[0.98] flex items-center justify-center gap-2">
+              <i data-lucide="ticket" class="w-4 h-4"></i>
+              <span>Generate Order Token</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MOBILE FLOATING TRAY JUMP BAR -->
+  <div id="mobile-tray-bar" class="lg:hidden fixed bottom-3 left-4 right-4 z-30 hidden">
+    <button onclick="scrollToTray()" class="w-full py-3 px-4 rounded-2xl bg-espresso-900 dark:bg-terracotta-500 text-cream-50 shadow-2xl flex items-center justify-between font-bold text-xs">
+      <span class="flex items-center gap-2">
+        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+        <span><span id="mobile-bar-count">0</span> Dishes in Canteen Tray</span>
+      </span>
+      <span class="font-mono text-sm font-extrabold">View & Split (<span id="mobile-bar-total">₹0</span>) ↑</span>
+    </button>
+  </div>
+
+  <!-- BOARDING-PASS ORDER RECEIPT MODAL -->
+  <div id="receipt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/75 backdrop-blur-sm p-4">
+    <div class="animate-spring-in bg-cream-50 dark:bg-espresso-900 border border-brass-500/40 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+      
+      <!-- Top Terracotta & Brass Header -->
+      <div class="bg-gradient-to-r from-terracotta-500 to-terracotta-600 p-5 text-cream-50 flex items-center justify-between border-b border-brass-300/30">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest opacity-90">MIT AOE Canteen Receipt</span>
+          <h3 class="text-2xl font-mono font-extrabold mt-0.5">Token <span id="modal-token-num">#MIT42</span></h3>
+        </div>
+        <button onclick="closeReceiptModal()" class="p-2 rounded-full bg-black/15 hover:bg-black/25 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Ticket Body -->
+      <div class="p-5 space-y-4 relative">
+        <div class="grid grid-cols-3 gap-2 text-xs font-mono bg-cream-100 dark:bg-espresso-850 p-3 rounded-xl border border-cream-300 dark:border-espresso-800">
+          <div>
+            <span class="text-espresso-800/55 dark:text-cream-300/55 block text-[10px]">EST. READY</span>
+            <strong id="modal-prep-time" class="text-sage-600 dark:text-sage-400">~6 Mins</strong>
+          </div>
+          <div class="text-center">
+            <span class="text-espresso-800/55 dark:text-cream-300/55 block text-[10px]">MODE / SEAT</span>
+            <strong id="modal-table-assigned" class="text-brass-500">Dine-In T1</strong>
+          </div>
+          <div class="text-right">
+            <span class="text-espresso-800/55 dark:text-cream-300/55 block text-[10px]">TOTAL</span>
+            <strong id="modal-total-paid" class="text-terracotta-500">₹0</strong>
+          </div>
+        </div>
+
+        <!-- Itemized Receipt -->
+        <div id="modal-receipt-items" class="space-y-2 max-h-40 overflow-y-auto text-xs pb-2"></div>
+
+        <!-- Perforated Divider -->
+        <div class="ticket-divider my-2"></div>
+
+        <!-- Per-Friend Split Summary -->
+        <div id="modal-split-summary" class="space-y-1 text-xs font-mono bg-sage-500/10 p-3 rounded-xl border border-sage-500/25"></div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="copyWhatsAppBill()" class="py-2.5 px-3 rounded-xl bg-sage-500 hover:bg-sage-600 text-white font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1.5 shadow-sm">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy WhatsApp Bill</span>
+          </button>
+          <button onclick="closeReceiptModal()" class="py-2.5 px-3 rounded-xl bg-espresso-900 dark:bg-cream-100 text-cream-50 dark:text-espresso-950 font-bold text-xs transition active:scale-95">
+            Track Live →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD FRIEND MINI MODAL -->
+  <div id="friend-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/75 backdrop-blur-sm p-4">
+    <div class="animate-spring-in bg-cream-50 dark:bg-espresso-900 border border-cream-300 dark:border-espresso-800 rounded-2xl max-w-xs w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif font-bold text-base">Add Classmate to Order</h3>
+        <button onclick="closeFriendModal()" class="text-espresso-800/50 hover:text-terracotta-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="confirmAddFriend(event)" class="space-y-3">
+        <input id="new-friend-input" type="text" maxlength="14" required placeholder="e.g., Rohan, Priya..."
+          class="w-full px-3.5 py-2 rounded-xl bg-cream-100 dark:bg-espresso-850 border border-cream-300 dark:border-espresso-800 text-sm focus:outline-none focus:border-brass-500" />
+        <button type="submit" class="w-full py-2 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-cream-50 font-bold text-xs transition">
+          Add & Select
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CORE APPLICATION LOGIC -->
+  <script>
+    // ==========================================
+    // 1. 25 HOTLINK-VERIFIED REAL FOOD PHOTOS (10 MEALS, 10 SNACKS, 5 DRINKS)
+    // ==========================================
+    const MENU_ITEMS = [
+      // --- 10 MEALS ---
+      { id: 1, name: 'Butter Masala Dosa', category: 'Meals', price: 70, prep: 11, kcal: 420, emoji: '🥞', tag: 'Crispy Roast', image: 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=800&q=80' },
+      { id: 2, name: 'Paneer Tikka Roll', category: 'Meals', price: 85, prep: 12, kcal: 460, emoji: '🌯', tag: 'Chef Special', image: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=800&q=80' },
+      { id: 3, name: 'Chole Bhature Combo', category: 'Meals', price: 90, prep: 14, kcal: 580, emoji: '🍛', tag: 'Hearty Plate', image: 'https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=800&q=80' },
+      { id: 4, name: 'Hyderabadi Veg Biryani', category: 'Meals', price: 110, prep: 9, kcal: 510, emoji: '🍲', tag: 'Royal Dum', image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80' },
+      { id: 5, name: 'Punjabi Rajma Chawal', category: 'Meals', price: 75, prep: 7, kcal: 440, emoji: '🍚', tag: 'Comfort Bowl', image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80' },
+      { id: 6, name: 'Mumbai Pav Bhaji', category: 'Meals', price: 80, prep: 8, kcal: 490, emoji: '🥘', tag: 'Buttery', image: 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=800&q=80' },
+      { id: 7, name: 'Grilled Cheese Panini', category: 'Meals', price: 95, prep: 8, kcal: 390, emoji: '🥪', tag: 'Grilled', image: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80' },
+      { id: 8, name: 'Veg Hakka Noodles', category: 'Meals', price: 85, prep: 10, kcal: 430, emoji: '🍝', tag: 'Wok Tossed', image: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80' },
+      { id: 9, name: 'Dal Makhani & Naan', category: 'Meals', price: 120, prep: 13, kcal: 610, emoji: '🫓', tag: 'Full Thali', image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=80' },
+      { id: 10, name: 'Idli Sambar Platter', category: 'Meals', price: 60, prep: 6, kcal: 310, emoji: '⚪', tag: 'Light & Steamed', image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=800&q=80' },
+
+      // --- 10 SNACKS ---
+      { id: 11, name: 'Mumbai Vada Pav', category: 'Snacks', price: 25, prep: 4, kcal: 290, emoji: '🍔', tag: 'Campus Classic', image: 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=800&q=80' },
+      { id: 12, name: 'Double Masala Maggi', category: 'Snacks', price: 40, prep: 7, kcal: 310, emoji: '🍜', tag: 'Piping Hot', image: 'https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=800&q=80' },
+      { id: 13, name: 'Samosa Chaat Plate', category: 'Snacks', price: 45, prep: 6, kcal: 340, emoji: '🥟', tag: 'Tangy Crisp', image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80' },
+      { id: 14, name: 'Peri-Peri French Fries', category: 'Snacks', price: 55, prep: 6, kcal: 360, emoji: '🍟', tag: 'Crunchy', image: 'https://images.unsplash.com/photo-1576107232684-1279f390859f?auto=format&fit=crop&w=800&q=80' },
+      { id: 15, name: 'Schezwan Veg Momos', category: 'Snacks', price: 65, prep: 9, kcal: 280, emoji: '🥟', tag: 'Steamed', image: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=800&q=80' },
+      { id: 16, name: 'Cheese Garlic Bread', category: 'Snacks', price: 60, prep: 7, kcal: 320, emoji: '🥖', tag: 'Oven Bake', image: 'https://images.unsplash.com/photo-1573140401552-3fab0b24306f?auto=format&fit=crop&w=800&q=80' },
+      { id: 17, name: 'Puneri Misal Pav', category: 'Snacks', price: 65, prep: 8, kcal: 410, emoji: '🌶️', tag: 'Spicy Kat', image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=80' },
+      { id: 18, name: 'Crispy Aloo Tikki', category: 'Snacks', price: 40, prep: 6, kcal: 270, emoji: '🥔', tag: 'Golden', image: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=800&q=80' },
+      { id: 19, name: 'Paneer Puff Pastry', category: 'Snacks', price: 35, prep: 3, kcal: 260, emoji: '🥐', tag: 'Flaky', image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80' },
+      { id: 20, name: 'Corn Cheese Sandwich', category: 'Snacks', price: 55, prep: 7, kcal: 300, emoji: '🧀', tag: 'Melted', image: 'https://images.unsplash.com/photo-1528736235302-52922df5c122?auto=format&fit=crop&w=800&q=80' },
+
+      // --- 5 DRINKS ---
+      { id: 21, name: 'Thick Cold Coffee', category: 'Drinks', price: 45, prep: 5, kcal: 210, emoji: '🧋', tag: 'Student Pick', image: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80' },
+      { id: 22, name: 'Adrak Elaichi Chai', category: 'Drinks', price: 20, prep: 3, kcal: 95, emoji: '☕', tag: 'Fresh Brew', image: 'https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?auto=format&fit=crop&w=800&q=80' },
+      { id: 23, name: 'Fresh Lime Soda', category: 'Drinks', price: 30, prep: 3, kcal: 80, emoji: '🍋', tag: 'Sparkling', image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=800&q=80' },
+      { id: 24, name: 'Alphonso Mango Lassi', category: 'Drinks', price: 55, prep: 4, kcal: 240, emoji: '🥭', tag: 'Velvety', image: 'https://images.unsplash.com/photo-1527661591475-527312dd65f5?auto=format&fit=crop&w=800&q=80' },
+      { id: 25, name: 'Iced Americano Brew', category: 'Drinks', price: 65, prep: 4, kcal: 110, emoji: '🍹', tag: 'Chilled', image: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80' },
+    ];
+
+    // ==========================================
+    // 2. 6 CIRCULAR TABLES (3 COUPLE + 3 FAMILY)
+    // ==========================================
+    const DEFAULT_TABLES = [
+      { id: 'T1', label: 'Table 01', type: 'couple', seats: 2, occupied: false },
+      { id: 'T2', label: 'Table 02', type: 'couple', seats: 2, occupied: true },
+      { id: 'T3', label: 'Table 03', type: 'couple', seats: 2, occupied: false },
+      { id: 'T4', label: 'Table 04', type: 'family', seats: 4, occupied: false },
+      { id: 'T5', label: 'Table 05', type: 'family', seats: 4, occupied: true },
+      { id: 'T6', label: 'Table 06', type: 'family', seats: 4, occupied: false },
+    ];
+
+    // ==========================================
+    // 3. STATE & LOCALSTORAGE PERSISTENCE
+    // ==========================================
+    const STORAGE_KEY = 'mitaoe_canteen_v7';
+
+    const defaultState = {
+      theme: 'light',
+      orderMode: 'dine-in',
+      selectedCategory: 'All',
+      maxPrice: 150,
+      friends: ['You', 'Aarav', 'Sneha'],
+      activeFriend: 'You',
+      splitMode: 'tagged',
+      favorites: [1, 11, 21],
+      tables: structuredClone(DEFAULT_TABLES),
+      selectedTableId: 'T1',
+      cart: [],
+      activeOrder: null,
+      pastOrders: []
+    };
+
+    let state = (() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? { ...structuredClone(defaultState), ...JSON.parse(saved) } : structuredClone(defaultState);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    })();
+
+    let undoSnapshot = null;
+    let pillTimer = null;
+    let countdownInterval = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Storage full');
+      }
+    }
+
+    // ==========================================
+    // 4. TOP FLOATING PILL NOTIFICATION + UNDO
+    // ==========================================
+    function showPill(text, allowUndo = false) {
+      const banner = document.getElementById('pill-banner');
+      const textEl = document.getElementById('pill-text');
+      const undoBtn = document.getElementById('pill-undo-btn');
+
+      textEl.textContent = text;
+      if (allowUndo && undoSnapshot) {
+        undoBtn.classList.remove('hidden');
+      } else {
+        undoBtn.classList.add('hidden');
+      }
+
+      banner.classList.remove('hidden');
+      clearTimeout(pillTimer);
+      pillTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3600);
+    }
+
+    function captureUndo() {
+      undoSnapshot = structuredClone({
+        cart: state.cart,
+        friends: state.friends,
+        activeFriend: state.activeFriend,
+        activeOrder: state.activeOrder,
+        tables: state.tables,
+        selectedTableId: state.selectedTableId,
+        orderMode: state.orderMode
+      });
+    }
+
+    function triggerUndo() {
+      if (!undoSnapshot) return;
+      state.cart = undoSnapshot.cart;
+      state.friends = undoSnapshot.friends;
+      state.activeFriend = undoSnapshot.activeFriend;
+      state.activeOrder = undoSnapshot.activeOrder;
+      state.tables = undoSnapshot.tables;
+      state.selectedTableId = undoSnapshot.selectedTableId;
+      state.orderMode = undoSnapshot.orderMode;
+      undoSnapshot = null;
+      saveState();
+      renderAll();
+      if (state.activeOrder && state.activeOrder.status !== 'Picked Up') {
+        startTokenTimer();
+      }
+      showPill('Restored previous state!', false);
+    }
+
+    // ==========================================
+    // 5. DINE-IN VS. TAKEAWAY MODE SWITCHER
+    // ==========================================
+    function setOrderMode(mode) {
+      state.orderMode = mode;
+      if (mode === 'dine-in' && !state.selectedTableId) {
+        const firstEmpty = state.tables.find(t => !t.occupied);
+        if (firstEmpty) state.selectedTableId = firstEmpty.id;
+      }
+      saveState();
+      renderOrderMode();
+      renderCart();
+      showPill(mode === 'dine-in' ? 'Dine-In selected — choose a circular table!' : 'Express Takeaway Parcel selected!');
+    }
+
+    function renderOrderMode() {
+      const isDineIn = state.orderMode === 'dine-in';
+
+      document.getElementById('mode-dinein-btn').className = isDineIn
+        ? 'px-4 py-2.5 rounded-xl bg-terracotta-500 text-cream-50 font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2'
+        : 'px-4 py-2.5 rounded-xl text-cream-200/80 hover:text-cream-50 font-bold text-xs sm:text-sm transition flex items-center gap-2';
+
+      document.getElementById('mode-takeaway-btn').className = !isDineIn
+        ? 'px-4 py-2.5 rounded-xl bg-sage-500 text-cream-50 font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2'
+        : 'px-4 py-2.5 rounded-xl text-cream-200/80 hover:text-cream-50 font-bold text-xs sm:text-sm transition flex items-center gap-2';
+
+      document.getElementById('tray-dinein-btn').className = isDineIn
+        ? 'py-1.5 rounded-lg bg-terracotta-500 text-cream-50 shadow-sm transition flex items-center justify-center gap-1.5'
+        : 'py-1.5 rounded-lg text-espresso-800/70 dark:text-cream-300/70 transition flex items-center justify-center gap-1.5';
+
+      document.getElementById('tray-takeaway-btn').className = !isDineIn
+        ? 'py-1.5 rounded-lg bg-sage-500 text-cream-50 shadow-sm transition flex items-center justify-center gap-1.5'
+        : 'py-1.5 rounded-lg text-espresso-800/70 dark:text-cream-300/70 transition flex items-center justify-center gap-1.5';
+
+      const tablesSection = document.getElementById('tour-tables-section');
+      const takeawayBanner = document.getElementById('takeaway-info-banner');
+
+      if (isDineIn) {
+        tablesSection.classList.remove('hidden');
+        takeawayBanner.classList.add('hidden');
+      } else {
+        tablesSection.classList.add('hidden');
+        takeawayBanner.classList.remove('hidden');
+      }
+    }
+
+    // ==========================================
+    // 6. THEME, TUTORIAL & MOBILE SCROLL
+    // ==========================================
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+        icon.setAttribute('data-lucide', 'sun');
+      } else {
+        html.classList.remove('dark');
+        icon.setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      showPill(state.theme === 'light' ? 'Morning Sunlit Canteen mode' : 'Evening Espresso Roast mode');
+    }
+
+    function toggleTutorial() {
+      const card = document.getElementById('tutorial-card');
+      card.classList.toggle('ring-2');
+      card.classList.toggle('ring-brass-500');
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showPill('Follow steps 01 → 02 → 03 above!');
+    }
+
+    function scrollToTray() {
+      document.getElementById('tray-sidebar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ==========================================
+    // 7. CIRCULAR 6-TABLE RENDER & RESERVATION
+    // ==========================================
+    function selectCircularTable(tableId) {
+      const table = state.tables.find(t => t.id === tableId);
+      if (!table) return;
+
+      if (table.occupied && state.selectedTableId !== tableId) {
+        showPill(`${table.label} is currently occupied—pick an Empty green table!`);
+        return;
+      }
+
+      state.orderMode = 'dine-in';
+      state.selectedTableId = state.selectedTableId === tableId ? null : tableId;
+      saveState();
+      renderOrderMode();
+      renderTables();
+      renderCart();
+
+      if (state.selectedTableId) {
+        showPill(`Reserved ${table.label} (${table.seats}-Seater Circular Table)`);
+      } else {
+        showPill('Table unselected — pick a table or switch to Takeaway');
+      }
+    }
+
+    function renderCircularTableCard(t) {
+      const isSelected = state.selectedTableId === t.id;
+      const isOccupied = t.occupied && !isSelected;
+
+      let circleRing = 'border-sage-500 bg-sage-500/12 text-sage-600 dark:text-sage-400';
+      let statusText = 'EMPTY';
+      let statusBadge = 'bg-sage-500/15 text-sage-600 dark:text-sage-400';
+
+      if (isSelected) {
+        circleRing = 'border-brass-500 bg-brass-500 text-cream-50 shadow-lg shadow-brass-500/30 scale-105';
+        statusText = 'YOURS';
+        statusBadge = 'bg-brass-500/20 text-brass-500';
+      } else if (isOccupied) {
+        circleRing = 'border-terracotta-500/60 bg-terracotta-500/10 text-terracotta-500 opacity-70';
+        statusText = 'FULL';
+        statusBadge = 'bg-terracotta-500/15 text-terracotta-500';
+      }
+
+      const chairDots = t.seats === 2
+        ? `
+          <span class="w-4 h-1.5 rounded-full bg-current opacity-60 -mb-1"></span>
+          <div class="w-12 h-12 rounded-full border-2 flex flex-col items-center justify-center font-mono font-extrabold text-xs transition-all duration-300 ${circleRing}">
+            <span>${t.id}</span>
+            <span class="text-[9px] opacity-80">2P</span>
+          </div>
+          <span class="w-4 h-1.5 rounded-full bg-current opacity-60 -mt-1"></span>
+        `
+        : `
+          <span class="w-4 h-1.5 rounded-full bg-current opacity-60 -mb-1"></span>
+          <div class="flex items-center gap-1">
+            <span class="w-1.5 h-4 rounded-full bg-current opacity-60"></span>
+            <div class="w-12 h-12 rounded-full border-2 flex flex-col items-center justify-center font-mono font-extrabold text-xs transition-all duration-300 ${circleRing}">
+              <span>${t.id}</span>
+              <span class="text-[9px] opacity-80">4P</span>
+            </div>
+            <span class="w-1.5 h-4 rounded-full bg-current opacity-60"></span>
+          </div>
+          <span class="w-4 h-1.5 rounded-full bg-current opacity-60 -mt-1"></span>
+        `;
+
+      return `
+        <button onclick="selectCircularTable('${t.id}')"
+          class="p-2.5 rounded-2xl bg-cream-50 dark:bg-espresso-900 border ${isSelected ? 'border-brass-500 ring-1 ring-brass-500/40' : 'border-cream-300/80 dark:border-espresso-800 hover:border-sage-500/60'} flex flex-col items-center justify-center gap-1.5 transition active:scale-95">
+          <div class="flex flex-col items-center justify-center text-espresso-800 dark:text-cream-200">
+            ${chairDots}
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wider ${statusBadge}">
+            ${statusText}
+          </span>
+        </button>
+      `;
+    }
+
+    function renderTables() {
+      const coupleTables = state.tables.filter(t => t.type === 'couple');
+      const familyTables = state.tables.filter(t => t.type === 'family');
+
+      document.getElementById('couple-tables-grid').innerHTML = coupleTables.map(renderCircularTableCard).join('');
+      document.getElementById('family-tables-grid').innerHTML = familyTables.map(renderCircularTableCard).join('');
+
+      const emptyCouples = coupleTables.filter(t => !t.occupied).length;
+      const emptyFamilies = familyTables.filter(t => !t.occupied).length;
+      const totalEmpty = emptyCouples + emptyFamilies;
+
+      document.getElementById('couple-empty-badge').textContent = `${emptyCouples} / 3 Empty`;
+      document.getElementById('family-empty-badge').textContent = `${emptyFamilies} / 3 Empty`;
+      document.getElementById('empty-tables-stat').textContent = `${totalEmpty} / 6`;
+
+      const occupiedCount = 6 - totalEmpty;
+      const occPercent = Math.round((occupiedCount / 6) * 100);
+      document.getElementById('crowd-bar').style.width = `${Math.max(18, occPercent)}%`;
+    }
+
+    // ==========================================
+    // 8. MENU FILTERING, FAVORITES & REAL PHOTO CARDS
+    // ==========================================
+    function setCategory(cat) {
+      state.selectedCategory = cat;
+      saveState();
+      renderMenu();
+    }
+
+    function updatePriceFilter(val) {
+      state.maxPrice = Number(val);
+      document.getElementById('price-slider-val').textContent = `₹${val}`;
+      saveState();
+      renderMenu();
+    }
+
+    function toggleFavorite(itemId) {
+      const idx = state.favorites.indexOf(itemId);
+      if (idx > -1) {
+        state.favorites.splice(idx, 1);
+        showPill('Removed from Saved');
+      } else {
+        state.favorites.push(itemId);
+        showPill('Saved to Favorites ♥');
+      }
+      saveState();
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById('menu-grid');
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const fastOnly = document.getElementById('fast-prep-toggle').checked;
+
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const active = btn.dataset.cat === state.selectedCategory;
+        btn.className = active
+          ? 'cat-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-terracotta-500 text-cream-50 transition shrink-0 shadow-sm'
+          : 'cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-200/70 dark:bg-espresso-850 text-espresso-800 dark:text-cream-200 hover:bg-cream-200 dark:hover:bg-espresso-800 transition shrink-0';
+      });
+
+      const filtered = MENU_ITEMS.filter(item => {
+        const matchesSearch = item.name.toLowerCase().includes(query) || item.tag.toLowerCase().includes(query) || item.category.toLowerCase().includes(query);
+        const matchesPrice = item.price <= state.maxPrice;
+        const matchesPrep = !fastOnly || item.prep < 10;
+        const matchesCat =
+          state.selectedCategory === 'All' ||
+          (state.selectedCategory === 'Favorites' && state.favorites.includes(item.id)) ||
+          item.category === state.selectedCategory;
+        return matchesSearch && matchesPrice && matchesPrep && matchesCat;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full p-10 rounded-2xl border border-dashed border-cream-300 dark:border-espresso-800 text-center space-y-2">
+            <p class="font-serif font-bold text-base">No canteen items match these filters</p>
+            <button onclick="resetFilters()" class="px-3.5 py-1.5 rounded-xl bg-terracotta-500 text-cream-50 font-bold text-xs">
+              Reset Filters
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const isFav = state.favorites.includes(item.id);
+        const friendEntry = state.cart.find(c => c.itemId === item.id && c.friend === state.activeFriend);
+        const qtyForFriend = friendEntry ? friendEntry.qty : 0;
+
+        return `
+          <div id="menu-card-${item.id}" class="elegant-card group rounded-2xl bg-cream-50/95 dark:bg-espresso-900/95 backdrop-blur-md border border-cream-300 dark:border-espresso-800 hover:border-brass-500/80 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col justify-between">
+            
+            <div>
+              <div class="relative h-36 w-full bg-cream-200 dark:bg-espresso-850 overflow-hidden">
+                <img src="${item.image}" alt="${item.name}" loading="lazy"
+                  onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out" />
+                
+                <div class="hidden w-full h-full flex items-center justify-center text-4xl bg-gradient-to-br from-terracotta-500/20 to-brass-500/20">
+                  ${item.emoji}
+                </div>
+
+                <div class="absolute inset-0 bg-gradient-to-t from-espresso-950/75 via-espresso-950/15 to-transparent"></div>
+
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-cream-50/92 dark:bg-espresso-950/85 text-terracotta-600 dark:text-brass-300 backdrop-blur-md border border-brass-500/30">
+                  ${item.tag}
+                </span>
+
+                <button onclick="toggleFavorite(${item.id})" aria-label="Save item"
+                  class="absolute top-2 right-2 p-1.5 rounded-xl bg-espresso-950/55 hover:bg-espresso-950/85 backdrop-blur-md transition ${isFav ? 'text-terracotta-400' : 'text-white/85 hover:text-white'}">
+                  <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-terracotta-400' : ''}"></i>
+                </button>
+
+                <div class="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-[11px] font-mono text-cream-50">
+                  <span class="flex items-center gap-1 bg-espresso-950/55 px-2 py-0.5 rounded-md backdrop-blur-sm">
+                    <i data-lucide="clock" class="w-3 h-3 text-brass-400"></i>${item.prep}m
+                  </span>
+                  <span class="bg-espresso-950/55 px-2 py-0.5 rounded-md backdrop-blur-sm">${item.kcal} kcal</span>
+                </div>
+              </div>
+
+              <div class="p-3.5 pb-2">
+                <span class="text-[10px] font-mono uppercase tracking-widest text-brass-500 font-bold">${item.category}</span>
+                <h3 class="font-serif font-bold text-base sm:text-[17px] leading-snug group-hover:text-terracotta-500 transition-colors mt-0.5">${item.name}</h3>
+              </div>
+            </div>
+
+            <div class="px-3.5 pb-3.5 pt-2 flex items-center justify-between border-t border-cream-200 dark:border-espresso-800">
+              <span class="font-mono font-extrabold text-base text-espresso-950 dark:text-cream-50">₹${item.price}</span>
+
+              ${qtyForFriend === 0 ? `
+                <button onclick="addToCart(${item.id})"
+                  class="px-3 py-1.5 rounded-xl bg-espresso-900 dark:bg-espresso-800 hover:bg-terracotta-500 dark:hover:bg-terracotta-500 text-cream-50 font-bold text-xs transition active:scale-95 flex items-center gap-1">
+                  <span>+ Add</span>
+                  <span class="opacity-75 font-normal">(${state.activeFriend})</span>
+                </button>
+              ` : `
+                <div class="flex items-center gap-2 bg-terracotta-500 text-cream-50 rounded-xl px-2 py-1 font-mono font-bold text-xs shadow-sm">
+                  <button onclick="updateCartQty(${item.id}, '${state.activeFriend}', -1)" class="w-5 h-5 rounded-lg bg-black/15 hover:bg-black/25 flex items-center justify-center active:scale-90">−</button>
+                  <span class="min-w-[16px] text-center">${qtyForFriend}</span>
+                  <button onclick="updateCartQty(${item.id}, '${state.activeFriend}', 1)" class="w-5 h-5 rounded-lg bg-black/15 hover:bg-black/25 flex items-center justify-center active:scale-90">+</button>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function resetFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('fast-prep-toggle').checked = false;
+      state.selectedCategory = 'All';
+      state.maxPrice = 150;
+      document.getElementById('price-slider').value = 150;
+      document.getElementById('price-slider-val').textContent = '₹150';
+      saveState();
+      renderMenu();
+    }
+
+    // ==========================================
+    // 9. GROUP TAGGING (WITH CANCEL/REMOVE FRIEND), CART & SPLIT-BILL LOGIC
+    // ==========================================
+    function selectFriend(name) {
+      state.activeFriend = name;
+      saveState();
+      renderFriends();
+      renderMenu();
+    }
+
+    // FIXED: Remove / Cancel any friend pill (except "You") with Undo support
+    function removeFriend(name, event) {
+      if (event) event.stopPropagation();
+      if (name === 'You') return;
+
+      captureUndo();
+      state.friends = state.friends.filter(f => f !== name);
+      // Remove any cart items tagged to the removed friend
+      state.cart = state.cart.filter(c => c.friend !== name);
+
+      if (state.activeFriend === name) {
+        state.activeFriend = 'You';
+      }
+
+      saveState();
+      renderAll();
+      showPill(`Removed ${name} from order`, true);
+    }
+
+    function promptAddFriend() {
+      const modal = document.getElementById('friend-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('new-friend-input').focus(), 50);
+    }
+
+    function closeFriendModal() {
+      const modal = document.getElementById('friend-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmAddFriend(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-friend-input');
+      const name = input.value.trim();
+      if (!name) return;
+
+      if (!state.friends.includes(name)) {
+        state.friends.push(name);
+      }
+      state.activeFriend = name;
+      input.value = '';
+      closeFriendModal();
+      saveState();
+      renderFriends();
+      renderMenu();
+      showPill(`Tagging dishes for ${name}`);
+    }
+
+    function renderFriends() {
+      const container = document.getElementById('friends-selector');
+      container.innerHTML = state.friends.map(friend => {
+        const isSelected = friend === state.activeFriend;
+        const canRemove = friend !== 'You';
+        const safeFriend = friend.replace(/'/g, "\\'");
+
+        return `
+          <div onclick="selectFriend('${safeFriend}')" role="button" tabindex="0"
+            class="inline-flex items-center gap-1.5 pl-2.5 ${canRemove ? 'pr-1.5' : 'pr-2.5'} py-1 rounded-lg text-xs font-bold cursor-pointer transition active:scale-95 select-none ${
+              isSelected
+                ? 'bg-terracotta-500 text-cream-50 shadow-sm'
+                : 'bg-cream-50 dark:bg-espresso-900 border border-cream-300 dark:border-espresso-800 text-espresso-800 dark:text-cream-200 hover:border-brass-500'
+            }">
+            <span>${friend}</span>
+            ${canRemove ? `
+              <button type="button" onclick="removeFriend('${safeFriend}', event)" title="Remove ${friend}"
+                class="w-4 h-4 rounded-md inline-flex items-center justify-center text-[11px] leading-none transition ${
+                  isSelected
+                    ? 'bg-black/20 hover:bg-black/35 text-cream-50'
+                    : 'bg-espresso-800/10 dark:bg-cream-300/10 hover:bg-rose-500 hover:text-white text-espresso-800/70 dark:text-cream-300/70'
+                }">
+                ✕
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addToCart(itemId, friendOverride = null) {
+      captureUndo();
+      const friend = friendOverride || state.activeFriend;
+      const existing = state.cart.find(c => c.itemId === itemId && c.friend === friend);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({ uid: Date.now() + Math.random(), itemId, friend, qty: 1 });
+      }
+      const item = MENU_ITEMS.find(m => m.id === itemId);
+      saveState();
+      renderAll();
+      showPill(`Added ${item.name} (${friend})`, true);
+    }
+
+    function updateCartQty(itemId, friend, delta) {
+      captureUndo();
+      const idx = state.cart.findIndex(c => c.itemId === itemId && c.friend === friend);
+      if (idx === -1) return;
+
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) {
+        state.cart.splice(idx, 1);
+        showPill('Removed dish from tray', true);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function clearCartWithUndo() {
+      if (state.cart.length === 0) return;
+      captureUndo();
+      state.cart = [];
+      saveState();
+      renderAll();
+      showPill('Canteen tray cleared', true);
+    }
+
+    function setSplitMode(mode) {
+      state.splitMode = mode;
+      saveState();
+      renderCart();
+    }
+
+    function calculateBill() {
+      let subtotal = 0;
+      const perFriend = {};
+      state.friends.forEach(f => (perFriend[f] = 0));
+
+      state.cart.forEach(entry => {
+        const item = MENU_ITEMS.find(m => m.id === entry.itemId);
+        if (!item) return;
+        const lineTotal = item.price * entry.qty;
+        subtotal += lineTotal;
+        perFriend[entry.friend] = (perFriend[entry.friend] || 0) + lineTotal;
+      });
+
+      const fee = subtotal > 0 ? (state.orderMode === 'takeaway' ? 10 : 5) : 0;
+      const total = subtotal + fee;
+
+      const activeParticipants = Object.keys(perFriend).filter(f => perFriend[f] > 0);
+      const splits = {};
+
+      if (total > 0 && activeParticipants.length > 0) {
+        if (state.splitMode === 'equal') {
+          const share = Math.ceil(total / activeParticipants.length);
+          activeParticipants.forEach(f => (splits[f] = share));
+        } else {
+          activeParticipants.forEach(f => {
+            const ratio = perFriend[f] / subtotal;
+            splits[f] = Math.round(perFriend[f] + fee * ratio);
+          });
+        }
+      }
+
+      return { subtotal, fee, total, splits };
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      const splitBox = document.getElementById('split-bill-box');
+      const splitBreakdown = document.getElementById('split-breakdown');
+      const checkoutBtn = document.getElementById('checkout-btn');
+      const mobileBar = document.getElementById('mobile-tray-bar');
+
+      const totalQty = state.cart.reduce((sum, c) => sum + c.qty, 0);
+      document.getElementById('cart-count-badge').textContent = totalQty;
+
+      const isDineIn = state.orderMode === 'dine-in';
+      const tbl = state.tables.find(t => t.id === state.selectedTableId);
+      document.getElementById('selected-table-badge').textContent = isDineIn
+        ? (tbl ? `Dine-In • ${tbl.id}` : 'Dine-In • No Seat')
+        : 'Takeaway Parcel';
+
+      document.getElementById('fee-label').textContent = isDineIn
+        ? 'Dine-In Table Service'
+        : 'Takeaway Eco-Packaging';
+
+      const { subtotal, fee, total, splits } = calculateBill();
+      document.getElementById('subtotal-val').textContent = `₹${subtotal}`;
+      document.getElementById('fee-val').textContent = `₹${fee}`;
+      document.getElementById('total-val').textContent = `₹${total}`;
+
+      document.getElementById('mobile-bar-count').textContent = totalQty;
+      document.getElementById('mobile-bar-total').textContent = `₹${total}`;
+      if (totalQty > 0) {
+        mobileBar.classList.remove('hidden');
+      } else {
+        mobileBar.classList.add('hidden');
+      }
+
+      if (state.cart.length === 0) {
+        checkoutBtn.disabled = true;
+        splitBox.classList.add('hidden');
+        container.innerHTML = `
+          <div class="py-8 text-center space-y-1.5 border border-dashed border-cream-300 dark:border-espresso-800 rounded-xl">
+            <p class="text-xs font-semibold text-espresso-800/65 dark:text-cream-300/65">Your canteen tray is empty</p>
+            <p class="text-[11px] text-espresso-800/45 dark:text-cream-300/45">Add a dish or click "Live Demo" above</p>
+          </div>
+        `;
+        return;
+      }
+
+      checkoutBtn.disabled = false;
+      splitBox.classList.remove('hidden');
+
+      document.getElementById('split-by-item-btn').className =
+        state.splitMode === 'tagged'
+          ? 'px-2 py-0.5 rounded-md bg-sage-500 text-white font-bold transition'
+          : 'px-2 py-0.5 rounded-md text-espresso-800/65 dark:text-cream-300/65 transition';
+      document.getElementById('split-equal-btn').className =
+        state.splitMode === 'equal'
+          ? 'px-2 py-0.5 rounded-md bg-sage-500 text-white font-bold transition'
+          : 'px-2 py-0.5 rounded-md text-espresso-800/65 dark:text-cream-300/65 transition';
+
+      container.innerHTML = state.cart.map(entry => {
+        const item = MENU_ITEMS.find(m => m.id === entry.itemId);
+        return `
+          <div class="p-2.5 rounded-xl bg-cream-100 dark:bg-espresso-850 border border-cream-300/70 dark:border-espresso-800 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${item.image}" alt="${item.name}" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-cream-300 dark:border-espresso-800" />
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate">${item.name}</p>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-terracotta-500/15 text-terracotta-600 dark:text-terracotta-400">
+                    @${entry.friend}
+                  </span>
+                  <span class="text-[11px] font-mono text-espresso-800/60 dark:text-cream-300/60">₹${item.price * entry.qty}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 font-mono text-xs font-bold shrink-0">
+              <button onclick="updateCartQty(${entry.itemId}, '${entry.friend}', -1)" class="w-6 h-6 rounded-lg bg-cream-50 dark:bg-espresso-900 border border-cream-300 dark:border-espresso-800 hover:border-terracotta-500 flex items-center justify-center">−</button>
+              <span class="w-4 text-center">${entry.qty}</span>
+              <button onclick="updateCartQty(${entry.itemId}, '${entry.friend}', 1)" class="w-6 h-6 rounded-lg bg-cream-50 dark:bg-espresso-900 border border-cream-300 dark:border-espresso-800 hover:border-terracotta-500 flex items-center justify-center">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      splitBreakdown.innerHTML = Object.entries(splits)
+        .map(([friend, amt]) => `
+          <div class="flex justify-between items-center text-espresso-900 dark:text-cream-100">
+            <span>@${friend}</span>
+            <span class="font-bold text-sage-600 dark:text-sage-400">₹${amt}</span>
+          </div>
+        `).join('');
+    }
+
+    // ==========================================
+    // 10. PLACE ORDER, LIVE TOKEN, CANCEL ORDER & WHATSAPP COPY
+    // ==========================================
+    function placeOrder() {
+      if (state.cart.length === 0) return;
+
+      const { total, splits } = calculateBill();
+      const maxPrep = Math.max(
+        ...state.cart.map(c => MENU_ITEMS.find(m => m.id === c.itemId)?.prep || 5)
+      );
+
+      let modeDisplay = 'Takeaway';
+      let bookedTableId = null;
+
+      if (state.orderMode === 'dine-in') {
+        const tbl = state.tables.find(t => t.id === state.selectedTableId);
+        if (tbl) {
+          tbl.occupied = true;
+          bookedTableId = tbl.id;
+          modeDisplay = `Dine-In • ${tbl.id}`;
+        } else {
+          modeDisplay = 'Dine-In';
+        }
+      }
+
+      const tokenNum = '#MIT' + Math.floor(10 + Math.random() * 89);
+      const orderRecord = {
+        token: tokenNum,
+        orderMode: state.orderMode,
+        tableId: bookedTableId,
+        modeDisplay,
+        items: structuredClone(state.cart),
+        total,
+        splits,
+        prepMins: maxPrep,
+        secondsLeft: maxPrep * 60,
+        status: 'Preparing',
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      state.activeOrder = orderRecord;
+      state.pastOrders.unshift(orderRecord);
+      if (state.pastOrders.length > 5) state.pastOrders.pop();
+      state.cart = [];
+      saveState();
+
+      renderAll();
+      openReceiptModal(orderRecord);
+      startTokenTimer();
+      showPill(`Order ${tokenNum} (${modeDisplay}) sent to MIT AOE Canteen!`);
+    }
+
+    function cancelActiveOrder() {
+      if (!state.activeOrder) return;
+      captureUndo();
+
+      const canceledToken = state.activeOrder.token;
+      if (state.activeOrder.tableId) {
+        const tbl = state.tables.find(t => t.id === state.activeOrder.tableId);
+        if (tbl) tbl.occupied = false;
+      }
+
+      state.pastOrders = state.pastOrders.filter(o => o.token !== canceledToken);
+      state.activeOrder = null;
+      clearInterval(countdownInterval);
+      saveState();
+
+      renderAll();
+      showPill(`Order ${canceledToken} canceled!`, true);
+    }
+
+    function openReceiptModal(order) {
+      document.getElementById('modal-token-num').textContent = order.token;
+      document.getElementById('modal-prep-time').textContent = `~${order.prepMins} Mins`;
+      document.getElementById('modal-table-assigned').textContent = order.modeDisplay;
+      document.getElementById('modal-total-paid').textContent = `₹${order.total}`;
+
+      document.getElementById('modal-receipt-items').innerHTML = order.items.map(entry => {
+        const item = MENU_ITEMS.find(m => m.id === entry.itemId);
+        return `
+          <div class="flex justify-between items-center">
+            <span>${entry.qty}× ${item.name} <strong class="text-terracotta-500">(@${entry.friend})</strong></span>
+            <span class="font-mono font-semibold">₹${item.price * entry.qty}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('modal-split-summary').innerHTML =
+        `<div class="font-sans font-bold text-[11px] uppercase tracking-wider text-sage-600 dark:text-sage-400 mb-1">MIT AOE Canteen Split Summary</div>` +
+        Object.entries(order.splits)
+          .map(([f, amt]) => `<div class="flex justify-between"><span>@${f} owes</span><strong>₹${amt}</strong></div>`)
+          .join('');
+
+      const modal = document.getElementById('receipt-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeReceiptModal() {
+      const modal = document.getElementById('receipt-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyWhatsAppBill() {
+      const order = state.activeOrder;
+      if (!order) return;
+
+      const lines = [
+        `🍽️ *MIT AOE Canteen Order ${order.token}* (${order.modeDisplay})`,
+        ...order.items.map(e => {
+          const item = MENU_ITEMS.find(m => m.id === e.itemId);
+          return `• ${e.qty}x ${item.name} (@${e.friend}) — ₹${item.price * e.qty}`;
+        }),
+        `------------------`,
+        `*Total: ₹${order.total}*`,
+        `*Split:*`,
+        ...Object.entries(order.splits).map(([f, amt]) => `👉 ${f}: ₹${amt}`)
+      ];
+
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        showPill('WhatsApp split bill copied!');
+      });
+    }
+
+    function startTokenTimer() {
+      clearInterval(countdownInterval);
+      if (!state.activeOrder || state.activeOrder.status === 'Picked Up') return;
+
+      countdownInterval = setInterval(() => {
+        if (!state.activeOrder) return clearInterval(countdownInterval);
+
+        if (state.activeOrder.secondsLeft > 0) {
+          state.activeOrder.secondsLeft = Math.max(0, state.activeOrder.secondsLeft - 4);
+          if (state.activeOrder.secondsLeft === 0) {
+            state.activeOrder.status = 'Ready';
+            showPill(`Token ${state.activeOrder.token} is READY at MIT AOE Counter!`);
+          }
+          saveState();
+          renderActiveToken();
+        }
+      }, 1000);
+    }
+
+    function markOrderPickedUp() {
+      if (!state.activeOrder) return;
+      state.activeOrder.status = 'Picked Up';
+      state.activeOrder.secondsLeft = 0;
+      if (state.activeOrder.tableId) {
+        const tbl = state.tables.find(t => t.id === state.activeOrder.tableId);
+        if (tbl) tbl.occupied = false;
+      }
+      saveState();
+      renderAll();
+      showPill(`Token ${state.activeOrder.token} picked up!`);
+    }
+
+    function renderActiveToken() {
+      const section = document.getElementById('active-token-section');
+      const order = state.activeOrder;
+
+      if (!order) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      document.getElementById('ticket-token-id').textContent = order.token;
+      document.getElementById('ticket-table-pill').textContent = order.modeDisplay;
+
+      const mins = String(Math.floor(order.secondsLeft / 60)).padStart(2, '0');
+      const secs = String(order.secondsLeft % 60).padStart(2, '0');
+      document.getElementById('ticket-countdown').textContent =
+        order.status === 'Picked Up' ? 'Completed' : order.status === 'Ready' ? '00:00 (NOW)' : `${mins}:${secs}`;
+
+      const badge = document.getElementById('ticket-status-badge');
+      const bar = document.getElementById('ticket-progress-bar');
+      const s2 = document.getElementById('step-2-label');
+      const s3 = document.getElementById('step-3-label');
+
+      if (order.status === 'Preparing') {
+        badge.textContent = 'Preparing in Kitchen';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-terracotta-500/15 text-terracotta-600 dark:text-terracotta-400';
+        bar.style.width = '40%';
+        s2.className = 'text-espresso-800/45 dark:text-cream-300/45';
+        s3.className = 'text-espresso-800/45 dark:text-cream-300/45';
+      } else if (order.status === 'Ready') {
+        badge.textContent = 'Ready for Pickup!';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-sage-500/20 text-sage-600 dark:text-sage-400 animate-pulse';
+        bar.style.width = '78%';
+        s2.className = 'text-sage-600 dark:text-sage-400 font-bold';
+        s3.className = 'text-espresso-800/45 dark:text-cream-300/45';
+      } else {
+        badge.textContent = 'Picked Up ✓';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-espresso-800/10 dark:bg-cream-300/10 text-espresso-800/60 dark:text-cream-300/60';
+        bar.style.width = '100%';
+        s2.className = 'text-sage-600 dark:text-sage-400';
+        s3.className = 'text-sage-600 dark:text-sage-400 font-bold';
+      }
+      lucide.createIcons();
+    }
+
+    function renderPastOrders() {
+      const box = document.getElementById('past-orders-box');
+      const list = document.getElementById('past-orders-list');
+
+      if (state.pastOrders.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      list.innerHTML = state.pastOrders.map((ord, idx) => `
+        <button onclick="reorderPast(${idx})"
+          class="px-3 py-2 rounded-xl bg-cream-100 dark:bg-espresso-850 border border-cream-300 dark:border-espresso-800 hover:border-brass-500 text-left shrink-0 transition active:scale-95">
+          <div class="flex items-center gap-2 font-mono text-xs font-bold">
+            <span class="text-terracotta-500">${ord.token}</span>
+            <span>₹${ord.total}</span>
+          </div>
+          <p class="text-[11px] text-espresso-800/65 dark:text-cream-300/65 truncate max-w-[160px] mt-0.5">
+            ${ord.items.map(i => MENU_ITEMS.find(m => m.id === i.itemId)?.name).join(', ')}
+          </p>
+        </button>
+      `).join('');
+    }
+
+    function reorderPast(idx) {
+      const past = state.pastOrders[idx];
+      if (!past) return;
+      captureUndo();
+      state.cart = structuredClone(past.items);
+      saveState();
+      renderAll();
+      showPill(`Loaded ${past.token} into tray!`, true);
+    }
+
+    // ==========================================
+    // 11. SLOW INTERACTIVE CANTEEN GUIDE TOUR (Manual "Next Step" Only)
+    // ==========================================
+    let currentTourStep = -1;
+    let typewriterTimer = null;
+
+    const CANTEEN_TOUR_STEPS = [
+      {
+        title: 'Step 1: Choose Dine-In or Takeaway',
+        speech: 'Welcome to MIT AOE Canteen! Start right here by picking Dine-In (to reserve a circular table) or Takeaway (for a fast parcel). Click Next Step when ready!',
+        targetId: 'tour-dining-mode',
+        action: () => {
+          state.cart = [];
+          state.friends = ['You', 'Aarav', 'Sneha'];
+          state.activeFriend = 'You';
+          state.splitMode = 'tagged';
+          setOrderMode('dine-in');
+          resetFilters();
+          renderAll();
+        }
+      },
+      {
+        title: 'Step 2: Reserve an Empty Circular Table',
+        speech: 'For Dine-In, we have 3 Couple tables (2-seaters) and 3 Family tables (4-seaters). I just reserved Empty Family Table T4 for your group!',
+        targetId: 'tour-tables-section',
+        action: () => {
+          const t4 = state.tables.find(t => t.id === 'T4');
+          if (t4) t4.occupied = false;
+          selectCircularTable('T4');
+        }
+      },
+      {
+        title: 'Step 3: Tag Dishes for Each Classmate',
+        speech: 'Now let’s add food! I tagged Butter Masala Dosa for You, Thick Cold Coffee for @Aarav, and Mumbai Vada Pav for @Sneha.',
+        targetId: 'tour-friends-box',
+        action: () => {
+          selectFriend('You');
+          addToCart(1, 'You');
+          selectFriend('Aarav');
+          addToCart(21, 'Aarav');
+          selectFriend('Sneha');
+          addToCart(11, 'Sneha');
+        }
+      },
+      {
+        title: 'Step 4: Instant Smart Split-Bill',
+        speech: 'Check the green Smart Split-Bill box—it divides the bill by each classmate’s dish, or you can toggle Equal split in one click.',
+        targetId: 'split-bill-box',
+        action: () => {
+          renderCart();
+        }
+      },
+      {
+        title: 'Step 5: Generate or Cancel Token Anytime',
+        speech: 'Click "Finish & Generate Token" below to book Table T4 and get your MIT AOE Canteen token—and you can cancel your order anytime with one click!',
+        targetId: 'checkout-btn',
+        action: () => {}
+      }
+    ];
+
+    function clearSpotlights() {
+      document.querySelectorAll('.demo-spotlight').forEach(el => el.classList.remove('demo-spotlight'));
+    }
+
+    function typeGuideSpeech(text) {
+      clearInterval(typewriterTimer);
+      const speechEl = document.getElementById('demo-step-speech');
+      speechEl.textContent = '';
+      let i = 0;
+      typewriterTimer = setInterval(() => {
+        speechEl.textContent += text.charAt(i);
+        i++;
+        if (i >= text.length) clearInterval(typewriterTimer);
+      }, 24);
+    }
+
+    function renderTourStep(index) {
+      clearSpotlights();
+      const step = CANTEEN_TOUR_STEPS[index];
+      if (!step) return;
+
+      step.action();
+
+      document.getElementById('demo-step-counter').textContent = `${index + 1} / ${CANTEEN_TOUR_STEPS.length}`;
+      document.getElementById('demo-step-title').textContent = step.title;
+      typeGuideSpeech(step.speech);
+
+      document.getElementById('demo-prev-btn').disabled = index === 0;
+      const nextLabel = document.getElementById('demo-next-label');
+      nextLabel.textContent = index === CANTEEN_TOUR_STEPS.length - 1 ? 'Finish & Generate Token ✓' : 'Next Step →';
+
+      setTimeout(() => {
+        const target = document.getElementById(step.targetId);
+        if (target) {
+          target.classList.add('demo-spotlight');
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 120);
+    }
+
+    function startGuidedCanteenTour() {
+      const dock = document.getElementById('guide-dock');
+      dock.classList.remove('hidden');
+      currentTourStep = 0;
+      renderTourStep(0);
+    }
+
+    function nextDemoStep() {
+      if (currentTourStep < CANTEEN_TOUR_STEPS.length - 1) {
+        currentTourStep += 1;
+        renderTourStep(currentTourStep);
+      } else {
+        endGuidedCanteenTour();
+        placeOrder();
+      }
+    }
+
+    function prevDemoStep() {
+      if (currentTourStep > 0) {
+        currentTourStep -= 1;
+        renderTourStep(currentTourStep);
+      }
+    }
+
+    function endGuidedCanteenTour() {
+      clearInterval(typewriterTimer);
+      clearSpotlights();
+      document.getElementById('guide-dock').classList.add('hidden');
+      currentTourStep = -1;
+    }
+
+    // ==========================================
+    // 12. INITIALIZE APP
+    // ==========================================
+    function renderAll() {
+      renderOrderMode();
+      renderTables();
+      renderFriends();
+      renderMenu();
+      renderCart();
+      renderActiveToken();
+      renderPastOrders();
+      lucide.createIcons();
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeReceiptModal();
+        closeFriendModal();
+        endGuidedCanteenTour();
+      }
+    });
+
+    document.getElementById('price-slider').value = state.maxPrice;
+    document.getElementById('price-slider-val').textContent = `₹${state.maxPrice}`;
+    applyTheme();
+    renderAll();
+    if (state.activeOrder && state.activeOrder.status !== 'Picked Up') {
+      startTokenTimer();
+    }
+  </script>
+</body>
+</html>
